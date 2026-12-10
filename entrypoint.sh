@@ -9,12 +9,16 @@ email=${EMAIL:-bobby@bobbyiliev.com}
 commit_message=${COMMIT_MESSAGE:-"Updated Ibis Next Exported Files"}
 skip_push=${SKIP_PUSH:-false}
 formats=${FORMATS:-"pdf,pdf-dark,epub,sample,sample-dark"}
+paperback_path=${PAPERBACK_PATH:-}
+workspace=$(pwd)
+script_dir=$(cd "$(dirname "$0")" && pwd)
 
 echo "🚀 Building eBooks with Ibis Next..."
 echo "📁 Working directory: $(pwd)"
 echo "📁 Target ibis path: ${ibis_path}"
 echo "📝 Formats to build: ${formats}"
 echo "🚀 Skip push: ${skip_push}"
+echo "📘 Paperback path: ${paperback_path:-none}"
 
 # Validate ibis.php exists before proceeding
 if [ ! -f "${ibis_path}/ibis.php" ]; then
@@ -81,11 +85,29 @@ for format in "${FORMAT_ARRAY[@]}"; do
     esac
 done
 
-# Return to the original directory for git operations
-cd "${GITHUB_WORKSPACE:-$(pwd)}"
+# Return to workspace root
+cd "${workspace}"
 
-# Return to workspace root for git operations
-cd "${GITHUB_WORKSPACE:-$(pwd)}"
+# Paperback: a print interior PDF and a full cover for Amazon KDP
+if [ -n "${paperback_path}" ]; then
+    echo "📘 Building paperback in ${paperback_path}..."
+    if [ ! -f "${paperback_path}/ibis.php" ] || [ ! -f "${paperback_path}/cover.json" ]; then
+        echo "❌ Error: ${paperback_path} needs an ibis.php and a cover.json"
+        exit 1
+    fi
+    paperback_dir=$(cd "${paperback_path}" && pwd)
+    content_dir=$(cd "${ibis_path}/content" && pwd)
+    mkdir -p "${paperback_dir}/export"
+    # The paperback ibis.php sets the page size and margins, and reads the ebook's chapters
+    (cd "${paperback_dir}" && ibis-next pdf light -d "${paperback_dir}" -c "${content_dir}")
+    built=$(ls "${paperback_dir}"/export/*-light.pdf)
+    name=$(basename "${built}" -light.pdf)
+    interior="${paperback_dir}/export/${name}-paperback-interior.pdf"
+    mv -f "${built}" "${interior}"
+    python3 "${script_dir}/paperback/check.py" "${interior}"
+    python3 "${script_dir}/paperback/cover.py" "${interior}" "${paperback_dir}/cover.json" \
+        "${paperback_dir}/export/${name}-paperback-cover.pdf"
+fi
 
 # Check if we should skip git operations
 if [ "${skip_push}" = "true" ]; then
@@ -102,7 +124,11 @@ if [ ! -d ".git" ]; then
 fi
 
 # Check if there are changes to commit
-if git diff --quiet HEAD -- "${ibis_path}/export/" 2>/dev/null; then
+export_dirs=("${ibis_path}/export/")
+if [ -n "${paperback_path}" ]; then
+    export_dirs+=("${paperback_path}/export/")
+fi
+if git diff --quiet HEAD -- "${export_dirs[@]}" 2>/dev/null && [ -z "$(git ls-files --others --exclude-standard -- "${export_dirs[@]}")" ]; then
     echo "ℹ️  No changes detected in export/ directory, skipping commit"
     echo "✅ eBooks built successfully!"
     exit 0
@@ -113,7 +139,7 @@ echo "📝 Committing and pushing changes..."
 git config --global user.email "${email}"
 git config --global user.name "Ibis Build Action"
 
-git add "${ibis_path}/export/"
+git add "${export_dirs[@]}"
 git commit -m "${commit_message}"
 git push origin "${branch}"
 
