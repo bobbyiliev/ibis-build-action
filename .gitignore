@@ -22,3 +22,6 @@ npm-debug.log*
 
 # Don't ignore example ebook files - they're for testing
 # ebook/en/export/
+
+# Paperback test output
+ebook/paperback/export/

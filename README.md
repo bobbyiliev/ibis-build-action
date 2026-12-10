@@ -72,6 +72,7 @@ Make sure your repository has:
 | `php_version` | PHP version to use | No | `"8.2"` |
 | `skip_push` | Skip git operations (commit/push) | No | `"false"` |
 | `formats` | Formats to build (comma-separated) | No | `"pdf,pdf-dark,epub,sample,sample-dark"` |
+| `paperback_path` | Paperback folder to build a print PDF and cover for Amazon KDP | No | `""` (skip) |
 
 ## 💡 Usage Examples
 
@@ -111,6 +112,65 @@ Make sure your repository has:
     email: "bot@company.com"
 ```
 
+### Paperback for Amazon KDP
+```yaml
+- uses: bobbyiliev/ibis-build-action@v2.1.0
+  with:
+    ibis_path: "./ebook/en"
+    paperback_path: "./ebook/paperback"
+```
+
+This builds two more files in `ebook/paperback/export/`, ready to upload to Amazon KDP:
+
+- `<book>-paperback-interior.pdf`: the book without a cover page, at the print page size.
+- `<book>-paperback-cover.pdf`: the full cover with back, spine and front, plus 0.125 in bleed. The spine width comes from the page count of the interior PDF (white paper by default), so it stays right when the book grows.
+
+The paperback folder needs:
+
+- `ibis.php`: loads the ebook's `ibis.php` and changes the page size and margins. For example, for a 6 x 9 in book:
+
+  ```php
+  <?php
+
+  $config = require __DIR__ . '/../en/ibis.php';
+
+  return array_merge($config, [
+      'document' => [
+          'format' => [152.4, 228.6],
+          'margin_left' => 19.05,
+          'margin_right' => 19.05,
+          'margin_bottom' => 16,
+          'margin_top' => 16,
+      ],
+      // Start a new page only at chapters
+      'breakLevel' => 1,
+      // No cover page: KDP takes the cover as a separate file
+      'cover' => ['image' => 'none.jpg'],
+  ]);
+  ```
+
+- `assets/theme-light.html`: the theme for the print PDF, usually the ebook theme with smaller fonts.
+- `cover.json`: the cover settings and the back cover text:
+
+  ```json
+  {
+    "front": "../cover/cover.html",
+    "accent": "#6172ff",
+    "front_replace": {"OPEN-SOURCE EBOOK": "OPEN-SOURCE BOOK"},
+    "spine": ["Introduction to", "Docker"],
+    "author": "Bobby Iliev",
+    "website": "bobbyiliev.com",
+    "headline": ["Package your apps", "in containers."],
+    "blurb": ["First paragraph.", "Second paragraph."],
+    "learn": ["Eight", "short", "topics", "for", "the", "back", "cover", "list"],
+    "author_bio": "A few lines about the author."
+  }
+  ```
+
+  `front` is the ebook's front cover: an HTML file with a 1654x2339 SVG, like the covers of the example projects below. `paper` can be `white` (default) or `cream`. The cover is rendered with Google Chrome, which GitHub's Ubuntu runners include.
+
+The action warns when content falls outside the KDP margins. KDP allows spine text only from 80 pages, so shorter books get a blank spine.
+
 ## 🔄 What It Does
 
 1. **Setup**: Installs PHP 8.2+ with required extensions (gd, zip, mbstring, intl)
@@ -120,7 +180,8 @@ Make sure your repository has:
    - 🌙 PDF (dark theme)  
    - 📱 EPUB
    - 📑 Sample PDFs (light & dark)
-4. **Commit**: Auto-commits and pushes export files if changes detected
+4. **Paperback** (optional): Builds the print PDF and cover for Amazon KDP
+5. **Commit**: Auto-commits and pushes export files if changes detected
 
 ## 🏗️ Project Structure
 

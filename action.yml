@@ -30,6 +30,10 @@ inputs:
     description: "Comma-separated list of formats to build (pdf,pdf-dark,epub,sample,sample-dark)"
     required: false
     default: "pdf,pdf-dark,epub,sample,sample-dark"
+  paperback_path:
+    description: "Path to a paperback folder (ibis.php and cover.json) to build a print PDF and cover for Amazon KDP. Empty to skip."
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
@@ -52,6 +56,17 @@ runs:
       shell: bash
       run: composer global require hi-folks/ibis-next:^2.0 --optimize-autoloader
     
+    - name: Setup Python for the paperback cover
+      if: inputs.paperback_path != ''
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+
+    - name: Install PyMuPDF
+      if: inputs.paperback_path != ''
+      shell: bash
+      run: python3 -m pip install --quiet "pymupdf==2.2.*"
+
     - name: Build eBooks with Ibis Next
       shell: bash
       env:
@@ -61,6 +76,7 @@ runs:
         COMMIT_MESSAGE: ${{ inputs.commit_message }}
         SKIP_PUSH: ${{ inputs.skip_push }}
         FORMATS: ${{ inputs.formats }}
+        PAPERBACK_PATH: ${{ inputs.paperback_path }}
       run: ${{ github.action_path }}/entrypoint.sh
 outputs:
   build_status:
