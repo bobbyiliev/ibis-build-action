@@ -1,3 +1,7 @@
+# Version 2.1.1
+
+- An empty `formats` input now builds no ebook formats, so a workflow that builds its ebooks in another step can use the action only for the paperback.
+
 # Version 2.1.0
 
 - New `paperback_path` input: builds a print interior PDF and a full paperback cover (back, spine and front with bleed) for Amazon KDP. The spine width comes from the page count, so it stays right when the book grows. See "Paperback for Amazon KDP" in the README.

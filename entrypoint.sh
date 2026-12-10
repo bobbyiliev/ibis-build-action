@@ -8,7 +8,8 @@ branch=${IBIS_BRANCH:-main}
 email=${EMAIL:-bobby@bobbyiliev.com}
 commit_message=${COMMIT_MESSAGE:-"Updated Ibis Next Exported Files"}
 skip_push=${SKIP_PUSH:-false}
-formats=${FORMATS:-"pdf,pdf-dark,epub,sample,sample-dark"}
+# An empty formats input builds no ebook formats, for example to build only the paperback
+formats=${FORMATS-"pdf,pdf-dark,epub,sample,sample-dark"}
 paperback_path=${PAPERBACK_PATH:-}
 workspace=$(pwd)
 script_dir=$(cd "$(dirname "$0")" && pwd)

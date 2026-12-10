@@ -71,7 +71,7 @@ Make sure your repository has:
 | `commit_message` | Commit message for changes | No | `"Updated Ibis Next Exported Files"` |
 | `php_version` | PHP version to use | No | `"8.2"` |
 | `skip_push` | Skip git operations (commit/push) | No | `"false"` |
-| `formats` | Formats to build (comma-separated) | No | `"pdf,pdf-dark,epub,sample,sample-dark"` |
+| `formats` | Formats to build (comma-separated). Empty builds none, for example with `paperback_path` only | No | `"pdf,pdf-dark,epub,sample,sample-dark"` |
 | `paperback_path` | Paperback folder to build a print PDF and cover for Amazon KDP | No | `""` (skip) |
 
 ## 💡 Usage Examples
